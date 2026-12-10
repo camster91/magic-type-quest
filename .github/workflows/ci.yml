@@ -27,8 +27,6 @@ jobs:
     timeout-minutes: 20
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
-      # The VPS runner's service user owns the workspace; hosted runners use the image default.
-      options: ${{ github.event_name == 'push' && '--user 986:986' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Keep test tooling on the supported LTS runtime independently of the browser image.
