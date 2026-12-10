@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      SITE_URL: ${{ vars.BLOOMTYPE_SITE_URL || 'https://camster91.github.io/magic-type-quest/' }}
+      SITE_URL: ${{ vars.BLOOMTYPE_SITE_URL || 'https://bloomtype.ashbi-design-preview.workers.dev/' }}
       HEALTH_URL: ${{ vars.BLOOMTYPE_HEALTH_URL || 'none' }}
       SUPABASE_HEALTH_URL: ${{ secrets.SUPABASE_HEALTH_URL }}
       SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
