@@ -22,11 +22,8 @@ jobs:
   ci:
     # Pull requests run on GitHub-hosted runners (free for this public repo),
     # so code from a pull request never runs on the privileged Ashbi VPS.
-    # Only pushes to main, which a maintainer has merged, use the VPS runner.
-    # A fork can still edit this file in its own pull request, so the
-    # repository must also require approval before outside contributors'
-    # workflows run (see docs/ASHBI-CI.md).
-    runs-on: ${{ github.event_name == 'push' && fromJSON('["self-hosted","Linux","X64","ashbi-vps","magic-type-quest"]') || 'ubuntu-latest' }}
+    # Hosted on Cloudflare now; the Ashbi VPS runner is retired for this repo.
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f

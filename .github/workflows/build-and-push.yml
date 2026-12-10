@@ -11,14 +11,10 @@ name: Build and Push Image
 #   - Buildx cache pushed to GHCR type=cache (saves ~3min per build)
 #   - SBOM + provenance attestations enabled (for supply-chain trust)
 
+# Retired from automatic runs: BloomType is hosted on Cloudflare Workers
+# (wrangler.jsonc). Kept for manual image builds only.
 on:
-  push:
-    branches: [main, master]
-    tags: ['v*']
-    paths-ignore:
-      - '**/*.md'
-      - '.github/**'
-      - 'docs/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,7 +29,7 @@ concurrency:
 jobs:
   build:
     name: Build & push image
-    runs-on: [self-hosted, Linux, X64, ashbi-vps, magic-type-quest]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout
