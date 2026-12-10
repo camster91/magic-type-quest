@@ -12,15 +12,12 @@ const staleWorkflow = readFileSync(resolve(root, '.github/workflows/stale-issues
 const workflows = [imageWorkflow, ciWorkflow, codeqlWorkflow, autoMergeWorkflow, staleWorkflow];
 
 describe('container publication trust boundary', () => {
-  it('accepts only protected push and version-tag events', () => {
-    expect(imageWorkflow).toMatch(/on:\s*\n\s+push:/);
+  it('runs image publication only when a maintainer starts it manually', () => {
+    expect(imageWorkflow).toMatch(/on:\s*\n\s+workflow_dispatch:/);
+    expect(imageWorkflow).not.toMatch(/^\s+push:\s*$/m);
     expect(imageWorkflow).not.toMatch(/^\s+pull_request:/m);
     expect(imageWorkflow).not.toMatch(/^\s+workflow_call:/m);
     expect(imageWorkflow).not.toContain('refs/pull/');
-  });
-
-  it('skips privileged image publication for documentation-only branch pushes', () => {
-    expect(imageWorkflow).toMatch(/paths-ignore:\s*\n\s+- ['"]\*\*\/\*\.md['"]/);
   });
 
   it('keeps package publication and latest out of pull-request context', () => {
@@ -44,10 +41,10 @@ describe('container publication trust boundary', () => {
     }
   });
 
-  it('runs pull request code only on GitHub-hosted runners', () => {
+  it('runs all CI on GitHub-hosted runners (the Ashbi VPS runner is retired)', () => {
     const runsOn = ciWorkflow.match(/^\s+runs-on:\s*(.+)$/m)?.[1] ?? '';
-    // The VPS labels may only be chosen for push events; everything else is hosted.
-    expect(runsOn).toMatch(/^\$\{\{ github\.event_name == 'push' && fromJSON\('\["self-hosted",[^)]*\]'\) \|\| 'ubuntu-latest' \}\}$/);
+    expect(runsOn).toBe('ubuntu-latest');
+    for (const workflow of workflows) expect(workflow).not.toContain('self-hosted');
     expect(ciWorkflow).toMatch(/^\s+pull_request:/m);
     expect(ciWorkflow).not.toMatch(/pull_request_target/);
     expect(imageWorkflow).not.toMatch(/^\s+pull_request/m);
