@@ -45,5 +45,8 @@
   },
   "optionalDependencies": {
     "@supabase/supabase-js": "^2.119.2"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
   }
 }

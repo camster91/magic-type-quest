@@ -17,7 +17,7 @@ import { GameWord } from './gameWord.js';
 import { getLevelScoreBonus, resetGameSession } from './gameSession.js';
 import { createGameInputController, trapDialogFocus } from './gameInput.js';
 import { createCanvasEffects } from './gameCanvas.js';
-import { createMeadowScene } from './v2/meadowScene.js';
+import { createMeadow } from './v2/meadow.js';
 import { discoverForLevel } from './fieldGuide.js';
 import { recordPractice } from './practiceLog.js';
 import { isRelaxed } from './accessibility.js';
@@ -78,7 +78,7 @@ const {
   getPetImage,
 });
 
-const meadow = createMeadowScene({
+const meadow = createMeadow({
   context: ctx,
   state: gameState,
   prefersReducedMotion,
@@ -1821,6 +1821,7 @@ export function init() {
   if (!window.__bloomtypeT15Overlay) loadSceneImages();
   // Expose for testing
   window.gameState = gameState;
+  window.bloomtypeMeadow = { is3d: () => meadow.is3d() };
   // Desktop keyboard
   document.addEventListener('keydown', trapDialogFocus, true);
   document.addEventListener('keydown', handleKey);
