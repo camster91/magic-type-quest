@@ -78,9 +78,13 @@ export function groundHeight(x, z) {
   return roll * (0.25 + Math.min(1, bed) * 0.75) - Math.max(0, z - 3) * 0.05;
 }
 
-/** Where a flower slot from `meadowPlan` sits in the 3D meadow. */
-export function slotPosition(slot) {
-  const x = (slot.x - 0.5) * 10.5;
+/**
+ * Where a flower slot from `meadowPlan` sits in the 3D meadow. On narrow
+ * (portrait) screens `spread` pulls everything toward the middle so the whole
+ * flower bed stays in view.
+ */
+export function slotPosition(slot, spread = 1) {
+  const x = (slot.x - 0.5) * 10.5 * spread;
   const z = 1.4 - (1 - slot.depth) * 4.6;
   return { x, y: groundHeight(x, z), z };
 }
@@ -226,6 +230,7 @@ export function createMeadowScene3d({
   let restoredShown = 0;
   let lastFrame = 0;
   let lastPlantCount = 0;
+  let spread = 1;
   const fox = { x: -4.4, z: 2.2, targetX: -4.4, targetZ: 2.2, facing: 1, jumpAt: 0 };
 
   // --- World -------------------------------------------------------------
@@ -276,7 +281,7 @@ export function createMeadowScene3d({
   const hillMat = new MeshLambertMaterial({ color: new Color(PALETTE.hillDry) });
   const hills = new Group();
   for (const [x, z, sx, sy, sz] of [
-    [-22, -30, 18, 5, 9], [-4, -36, 22, 7, 10], [16, -32, 18, 5.5, 9], [30, -26, 12, 4, 8], [-34, -24, 12, 3.5, 7],
+    [-22, -30, 18, 3.2, 9], [-4, -38, 22, 2.2, 10], [16, -32, 18, 3, 9], [30, -26, 12, 2.8, 8], [-34, -24, 12, 2.6, 7],
   ]) {
     const hill = new Mesh(new SphereGeometry(1, 24, 12), hillMat);
     hill.scale.set(sx, sy, sz);
@@ -312,7 +317,7 @@ export function createMeadowScene3d({
   }
 
   // Grass blades, many of them, drawn in one go.
-  const GRASS = 2200;
+  const GRASS = 2600;
   const grassGeo = bladeGeometry();
   const seeds = new Float32Array(GRASS);
   const grassMat = new ShaderMaterial({
@@ -335,7 +340,10 @@ export function createMeadowScene3d({
     const dummy = new Object3D();
     for (let i = 0; i < GRASS; i++) {
       const x = (rand() - 0.5) * 26;
-      const z = 4.5 - rand() * 14;
+      // Most blades in the meadow; the rest fill the near ground that
+      // only shows when the camera stands farther back on phones.
+      const near = i >= 2000;
+      const z = near ? 4 + rand() * 5 : 4 - rand() * 13.5;
       dummy.position.set(x, groundHeight(x, z) - 0.02, z);
       dummy.rotation.set(0, rand() * Math.PI, 0);
       const s = 0.35 + rand() * 0.45;
@@ -480,15 +488,17 @@ export function createMeadowScene3d({
   function placeCamera(width, height, t, progress, calm) {
     const aspect = width / Math.max(1, height);
     camera.aspect = aspect;
-    camera.fov = 40;
+    camera.fov = aspect < 1 ? 46 : 40;
     // Keep the whole flower bed in view on narrow (portrait) screens.
-    const halfWidth = 6.3;
+    const halfWidth = 5.8 * spread;
     const fit = halfWidth / (Math.tan((camera.fov * Math.PI) / 360) * aspect);
-    const distance = Math.max(9.5, fit) * (1 - 0.06 * progress);
+    const distance = Math.max(9, fit) * (1 - 0.06 * progress);
+    scene.fog.near = distance + 10;
+    scene.fog.far = distance + 60;
     const drift = calm ? 0 : Math.sin(t / 7000) * 0.5;
     const orbit = celebratingSince && !calm ? Math.sin((t - celebratingSince) / 3000) * 0.08 : 0;
-    camera.position.set(drift + Math.sin(orbit) * distance, 2.6 + distance * 0.22, Math.cos(orbit) * distance + 0.6);
-    camera.lookAt(0, 0.3, -1.4);
+    camera.position.set(drift + Math.sin(orbit) * distance, 1.5 + distance * 0.17, Math.cos(orbit) * distance - 0.6);
+    camera.lookAt(0, 2.0, -1.6);
     // The on-screen keyboard covers the bottom of the canvas, so shift the
     // view down a little and the meadow sits in the part kids can see.
     const keyboardShare = clamp01(1 - getKeyboardTop() / height);
@@ -523,7 +533,7 @@ export function createMeadowScene3d({
         name = plant.kind;
         h = 1.7;
       }
-      const p = slotPosition(plant);
+      const p = slotPosition(plant, spread);
       sprite.position.set(p.x, p.y - 0.05, p.z);
       setSprite(sprite, name, h * pop, { squashX: sway });
       shadow.position.set(p.x, p.y + 0.02, p.z);
@@ -538,8 +548,9 @@ export function createMeadowScene3d({
     }
   }
 
-  function placeVisitor(id, art, { x, z, height, yOffset = 0, opacity = 1, flip = false, squashX = 1, shadow = 0 }) {
+  function placeVisitor(id, art, { x: baseX, z, height, yOffset = 0, opacity = 1, flip = false, squashX = 1, shadow = 0 }) {
     const sprite = visitorSprite(id, art);
+    const x = baseX * spread;
     const y = groundHeight(x, z);
     sprite.position.set(x, y + yOffset, z);
     setSprite(sprite, art, height, { opacity, flip, squashX });
@@ -667,11 +678,12 @@ export function createMeadowScene3d({
     }
     const breathe = calm ? 1 : 1 + Math.sin(t / 800) * 0.012;
     const height = pose === 'foxIdle' ? 1.15 : 1.4;
-    const y = groundHeight(fox.x, fox.z);
-    foxSprite.position.set(fox.x, y + lift - 0.02, fox.z);
+    const foxX = fox.x * spread;
+    const y = groundHeight(foxX, fox.z);
+    foxSprite.position.set(foxX, y + lift - 0.02, fox.z);
     // The idle and happy art face right; the looking pose turns toward the words.
     setSprite(foxSprite, pose, height, { flip: fox.facing < 0, squashX: breathe });
-    foxShadow.position.set(fox.x, y + 0.02, fox.z);
+    foxShadow.position.set(foxX, y + 0.02, fox.z);
     foxShadow.material.opacity = 1 - Math.min(0.6, lift);
   }
 
@@ -705,6 +717,7 @@ export function createMeadowScene3d({
     lastFrame = t;
     const calm = prefersReducedMotion();
     const plan = meadowPlan(progress, wordsDone);
+    spread = Math.max(0.5, Math.min(1, width / height / 1.3));
 
     restoredShown = calm ? plan.restored : lerp(restoredShown, plan.restored, Math.min(1, dt / 700));
     updateColors(restoredShown);
