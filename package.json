@@ -44,7 +44,7 @@
     "vitest": "^4.1.12"
   },
   "optionalDependencies": {
-    "@supabase/supabase-js": "^2.119.2"
+    "@supabase/supabase-js": "^2.120.0"
   },
   "dependencies": {
     "three": "^0.187.0"
